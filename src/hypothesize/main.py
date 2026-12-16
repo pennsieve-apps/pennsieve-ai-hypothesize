@@ -14,6 +14,7 @@ from pennsieve_ai_utils.processor import (
     ProcessorEnv,
     install_sigterm_handler,
     load_upstream_blackboard,
+    run_processor,
     write_outputs,
 )
 from pennsieve_ai_utils.tools.reranker import reranker_mode
@@ -80,5 +81,13 @@ def main() -> int:
     return 0 if accepted else 6
 
 
+def run() -> int:
+    """`main` as the container runs it. With VP_EXIT_ZERO_ON_ERROR set (test
+    workflows only), a failed run, including exit 6 (no accepted hypothesis),
+    exits 0 and leaves FAILED.txt in OUTPUT_DIR, so the platform still uploads
+    its outputs."""
+    return run_processor(main, stage=STAGE)
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run())

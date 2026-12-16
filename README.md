@@ -37,6 +37,7 @@ overrides when diagnosing or deliberately changing a deployment:
 | `VP_BEDROCK_RERANK_ID` | unset | The Cohere rerank model. Setting it alone, with `VP_RERANKER` unset, still turns Cohere on. |
 | `VP_TITAN_PARALLELISM` | `16` | Parallel embedding requests |
 | `VP_RAG_PATH` | `/mnt/layers/pennsieve-ai-rag` | Optional persistent RAG layer mount |
+| `VP_EXIT_ZERO_ON_ERROR` | `false` | Test runs only: a failed run exits 0 and writes `FAILED.txt`, so its outputs are uploaded |
 | `AWS_REGION` | `us-east-1` | Region for embedding and reranking calls |
 
 ## Output
@@ -78,7 +79,8 @@ The process exits `0` only when the final iteration contains at least one
 accepted hypothesis. It exits `6` when the loop stops without one, after
 retaining the blackboard, iteration snapshots, and logs for review. Workflow
 orchestration must stop before Analyze on exit `6`; other nonzero statuses are
-fatal setup or execution errors.
+fatal setup or execution errors. With `VP_EXIT_ZERO_ON_ERROR` set, these exit
+`0` instead and `FAILED.txt` records the real exit code.
 
 ## Layers consumed
 

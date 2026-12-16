@@ -80,3 +80,8 @@ parameters:
     description: Save model requests and responses word for word to llm-io.hypothesize.jsonl.
     type: boolean
     defaultValue: false
+  - name: VP_EXIT_ZERO_ON_ERROR
+    label: Exit successfully on error (test runs only)
+    description: When true, a failed run (including exit 6, no accepted hypothesis) still exits 0 and writes FAILED.txt with the exit code, so the workflow uploads its outputs for inspection. Leave off in multi-stage workflows; Analyze refuses an input that contains FAILED.txt.
+    type: boolean
+    defaultValue: false
