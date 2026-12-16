@@ -85,3 +85,12 @@ parameters:
     description: When true, a failed run (including exit 6, no accepted hypothesis) still exits 0 and writes FAILED.txt with the exit code, so the workflow uploads its outputs for inspection. Leave off in multi-stage workflows; Analyze refuses an input that contains FAILED.txt.
     type: boolean
     defaultValue: false
+
+outputs:
+  - name: blackboard
+    description: blackboard.json (Scout's state plus hypotheses, Critic reviews, the loop's stop reason and CrossRef paper metadata) for Analyze, a blackboard.hypothesize.json snapshot, blackboard.iter{N}.json after each HypGen/Critic iteration, notebook.jsonl, usage.jsonl, run.json and PROVENANCE.md. Scout's review files (blackboard.scout.json, rag_papers.json) are carried forward. llm-io.hypothesize.jsonl when VP_LOG_LLM_IO is true. When VP_EXIT_ZERO_ON_ERROR is true and the run fails (including exit 6), FAILED.txt with the exit code and traceback.
+    mediaTypes:
+      - application/json
+      - application/jsonl
+      - text/markdown
+      - text/plain
