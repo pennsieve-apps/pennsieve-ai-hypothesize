@@ -44,7 +44,7 @@ overrides when diagnosing or deliberately changing a deployment:
 
 Writes `$OUTPUT_DIR/blackboard.json` with the original Scout state plus:
 
-- `bb.hypotheses` — N hypotheses per iteration, with claim, rationale, suggested experiment, dataset citations, and per-hypothesis evidence chunks (if the RAG layer is mounted)
+- `bb.hypotheses` — N hypotheses per iteration, with claim, rationale, suggested experiment, dataset citations, and per-hypothesis evidence chunks (if a RAG index is found)
 - `bb.critic_reviews` — Critic verdicts (`accept` / `revise` / `reject`) with novelty/plausibility/feasibility/alignment scores and attack texts, per hypothesis per iteration
 - `bb.iterations_completed`, `bb.stop_reason` — terminal state of the loop
 - `bb.papers_enriched` — CrossRef-authoritative author/year/title/journal for every cited DOI (for the Writer stage's bibliography)
