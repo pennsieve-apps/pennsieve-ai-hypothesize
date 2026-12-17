@@ -4,7 +4,7 @@ application:
   description: >-
     Stage 2 of the pennsieve-ai research pipeline. Reads Scout's blackboard and
     runs a hypothesis-generator and critic loop with Claude, optionally grounded
-    in a RAG evidence layer, and writes a blackboard with accepted hypotheses
+    in the RAG index Scout built, and writes a blackboard with accepted hypotheses
     and critic reviews for the Analyze stage.
   type: processor
   tags:

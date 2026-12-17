@@ -32,7 +32,7 @@ overrides when diagnosing or deliberately changing a deployment:
 | `VP_MODEL_SONNET` | dynamically resolved | Explicitly pin the synthesis role |
 | `VP_MODEL_HAIKU` | dynamically resolved | Explicitly pin the bulk role |
 | `VP_LLM_MAX_RETRIES` | `1` on the governor, `4` on `bedrock` or `anthropic` | How many times the Anthropic SDK retries a failed request. The governor keeps one retry, because each of its timeouts already takes a minute. Direct backends retry more, to ride out short network dropouts. |
-| `VP_BEDROCK_EMBED_ID` | `amazon.titan-embed-text-v2:0` | Embedding model used with the optional RAG layer |
+| `VP_BEDROCK_EMBED_ID` | `amazon.titan-embed-text-v2:0` | Embedding model for searching the RAG index. It must be the model the index was built with. |
 | `VP_RERANKER` | unset (off) | Reranks the RAG passages each search returns. `claude` has the bulk model (Haiku 4.5) score them, which adds about 16 small calls per run and checks the bulk model at startup. `cohere` uses Cohere Rerank 3.5. A failed Claude rerank keeps the first-pass order and does not stop the stage. |
 | `VP_BEDROCK_RERANK_ID` | unset | The Cohere rerank model. Setting it alone, with `VP_RERANKER` unset, still turns Cohere on. |
 | `VP_TITAN_PARALLELISM` | `16` | Parallel embedding requests |
@@ -156,7 +156,7 @@ rerun's preflight log.
 iteration loop (up to bb.max_iterations):
    ├─ _carry_forward_accepts → lock prior-iter accepts
    ├─ hypothesis_generator    → propose N hypotheses
-   ├─ _populate_per_hypothesis_evidence → RAG chunks (if layer mounted)
+   ├─ _populate_per_hypothesis_evidence → RAG passages (if an index is found)
    ├─ critic                   → verdict per hypothesis
    └─ check stop conditions    → all_accepted / no_improvement / max_iters
    │

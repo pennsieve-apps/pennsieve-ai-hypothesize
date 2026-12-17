@@ -140,7 +140,7 @@ def _no_improvement(bb: Blackboard, iteration: int) -> bool:
 
 # ---------------------------------------------------------------------------
 # Deep evidence retrieval — per-hypothesis chunks from the persistent RAG
-# layer. No-op when the layer isn't mounted or is empty.
+# index. No-op when no index is found or it is empty.
 # ---------------------------------------------------------------------------
 
 def _open_rag_store(bb: Blackboard, client=None):
