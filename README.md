@@ -32,11 +32,11 @@ overrides when diagnosing or deliberately changing a deployment:
 | `VP_MODEL_SONNET` | dynamically resolved | Explicitly pin the synthesis role |
 | `VP_MODEL_HAIKU` | dynamically resolved | Explicitly pin the bulk role |
 | `VP_LLM_MAX_RETRIES` | `1` on the governor, `4` on `bedrock` or `anthropic` | How many times the Anthropic SDK retries a failed request. The governor keeps one retry, because each of its timeouts already takes a minute. Direct backends retry more, to ride out short network dropouts. |
-| `VP_BEDROCK_EMBED_ID` | `amazon.titan-embed-text-v2:0` | Embedding model used with the optional RAG layer |
+| `VP_BEDROCK_EMBED_ID` | `amazon.titan-embed-text-v2:0` | Embedding model for searching the RAG index. It must be the model the index was built with. |
 | `VP_RERANKER` | unset (off) | Reranks the RAG passages each search returns. `claude` has the bulk model (Haiku 4.5) score them, which adds about 16 small calls per run and checks the bulk model at startup. `cohere` uses Cohere Rerank 3.5. A failed Claude rerank keeps the first-pass order and does not stop the stage. |
 | `VP_BEDROCK_RERANK_ID` | unset | The Cohere rerank model. Setting it alone, with `VP_RERANKER` unset, still turns Cohere on. |
 | `VP_TITAN_PARALLELISM` | `16` | Parallel embedding requests |
-| `VP_RAG_PATH` | `/mnt/layers/pennsieve-ai-rag` | Optional persistent RAG layer mount |
+| `VP_RAG_PATH` | unset | Folder holding the RAG index. Unset, the step uses the `rag` folder Scout wrote in its output, then `/mnt/layers/pennsieve-ai-rag` if that exists. A path set here that does not exist is an error. |
 | `VP_EXIT_ZERO_ON_ERROR` | `false` | Test runs only: a failed run exits 0 and writes `FAILED.txt`, so its outputs are uploaded |
 | `AWS_REGION` | `us-east-1` | Region for embedding and reranking calls |
 
@@ -44,7 +44,7 @@ overrides when diagnosing or deliberately changing a deployment:
 
 Writes `$OUTPUT_DIR/blackboard.json` with the original Scout state plus:
 
-- `bb.hypotheses` — N hypotheses per iteration, with claim, rationale, suggested experiment, dataset citations, and per-hypothesis evidence chunks (if the RAG layer is mounted)
+- `bb.hypotheses` — N hypotheses per iteration, with claim, rationale, suggested experiment, dataset citations, and per-hypothesis evidence chunks (if a RAG index is found)
 - `bb.critic_reviews` — Critic verdicts (`accept` / `revise` / `reject`) with novelty/plausibility/feasibility/alignment scores and attack texts, per hypothesis per iteration
 - `bb.iterations_completed`, `bb.stop_reason` — terminal state of the loop
 - `bb.papers_enriched` — CrossRef-authoritative author/year/title/journal for every cited DOI (for the Writer stage's bibliography)
@@ -82,13 +82,11 @@ orchestration must stop before Analyze on exit `6`; other nonzero statuses are
 fatal setup or execution errors. With `VP_EXIT_ZERO_ON_ERROR` set, these exit
 `0` instead and `FAILED.txt` records the real exit code.
 
-## Layers consumed
+## RAG index
 
-| Layer | Mount | Producer |
-|---|---|---|
-| `pennsieve-ai-rag` | `/mnt/layers/pennsieve-ai-rag/` (read-only) | `pennsieve-ai-rag-loader` workflow |
+Scout builds the index at the end of its run and writes it to a `rag` folder in its output, which is this step's input. No separate RAG service or layer is needed. `VP_RAG_PATH` points the step at another index.
 
-When mounted, each generated hypothesis gets top-K paragraph-level evidence chunks attached, which the Critic uses to attack claims with specific citations. When absent, the loop runs without deep evidence — hypotheses are still produced, but grounded only on titles/abstracts from Scout.
+When an index is found, each generated hypothesis gets top-K paragraph-level evidence chunks attached, which the Critic uses to attack claims with specific citations. When absent, the loop runs without deep evidence — hypotheses are still produced, but grounded only on titles/abstracts from Scout.
 
 ## LLM access
 
@@ -158,7 +156,7 @@ rerun's preflight log.
 iteration loop (up to bb.max_iterations):
    ├─ _carry_forward_accepts → lock prior-iter accepts
    ├─ hypothesis_generator    → propose N hypotheses
-   ├─ _populate_per_hypothesis_evidence → RAG chunks (if layer mounted)
+   ├─ _populate_per_hypothesis_evidence → RAG passages (if an index is found)
    ├─ critic                   → verdict per hypothesis
    └─ check stop conditions    → all_accepted / no_improvement / max_iters
    │

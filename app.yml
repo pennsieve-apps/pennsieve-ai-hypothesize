@@ -4,7 +4,7 @@ application:
   description: >-
     Stage 2 of the pennsieve-ai research pipeline. Reads Scout's blackboard and
     runs a hypothesis-generator and critic loop with Claude, optionally grounded
-    in a RAG evidence layer, and writes a blackboard with accepted hypotheses
+    in the RAG index Scout built, and writes a blackboard with accepted hypotheses
     and critic reviews for the Analyze stage.
   type: processor
   tags:
@@ -22,9 +22,9 @@ runtime:
 parameters:
   - name: VP_RAG_PATH
     label: RAG index path
-    description: Folder holding the RAG evidence index (one index folder or the whole corpus tree). If the default path is absent the loop runs on titles and abstracts only; an explicitly set path that does not exist is an error.
+    description: Folder holding the RAG evidence index (one index folder or the whole corpus tree). Leave empty to use the index Scout built in its output (the rag folder). With no index the loop runs on titles and abstracts only; a path set here that does not exist is an error.
     type: string
-    defaultValue: /mnt/layers/pennsieve-ai-rag
+    required: false
   - name: VP_REQUIRE_DEEP_EVIDENCE
     label: Require full-text evidence
     description: "1 stops the stage unless the RAG index provides full-text passages; 0 allows running on titles and abstracts only."

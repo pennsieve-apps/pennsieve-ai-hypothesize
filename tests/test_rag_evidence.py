@@ -65,7 +65,6 @@ def test_dataset_evidence_is_labelled_as_files_not_papers():
 
 def test_a_requested_index_that_is_missing_stops_the_stage(monkeypatch, tmp_path):
     monkeypatch.setenv("VP_RAG_PATH", str(tmp_path / "missing"))
-    monkeypatch.setattr(pipeline, "LAYER_RAG_PATH", tmp_path / "missing")
     with pytest.raises(RuntimeError, match="does not exist"):
         pipeline._open_rag_store(bb_with_hypothesis())
 
@@ -78,7 +77,6 @@ def test_an_index_for_another_dataset_stops_the_stage(monkeypatch, tmp_path):
     with gzip.open(tmp_path / "chunks.jsonl.gz", "wt") as stream:
         stream.write("")
     monkeypatch.setenv("VP_RAG_PATH", str(tmp_path))
-    monkeypatch.setattr(pipeline, "LAYER_RAG_PATH", tmp_path)
     bb = bb_with_hypothesis()
     from pennsieve_ai_utils.blackboard import DatasetSummary
     bb.dataset_summaries = [DatasetSummary(id="pennsieve:405", title="t", description="",
@@ -96,7 +94,7 @@ def test_the_stage_client_reaches_the_rag_reader_for_reranking(monkeypatch, tmp_
     with gzip.open(tmp_path / "chunks.jsonl.gz", "wt") as stream:
         stream.write("")
     monkeypatch.setenv("VP_RERANKER", "claude")
-    monkeypatch.setattr(pipeline, "LAYER_RAG_PATH", tmp_path)
+    monkeypatch.setenv("VP_RAG_PATH", str(tmp_path))
     bb = bb_with_hypothesis()
     from pennsieve_ai_utils.blackboard import DatasetSummary
     bb.dataset_summaries = [DatasetSummary(id="pennsieve:405", title="t", description="",

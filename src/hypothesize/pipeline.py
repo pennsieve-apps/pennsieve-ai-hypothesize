@@ -23,7 +23,6 @@ if TYPE_CHECKING:
     from pennsieve_ai_utils.llm import LLMClient
 
 
-LAYER_RAG_PATH = Path(os.environ.get("VP_RAG_PATH", "/mnt/layers/pennsieve-ai-rag"))
 # The reranker scores a wide first-pass pool on Haiku (about $0.60 a run at these
 # sizes); only the K it keeps reach the generator and critic prompts.
 PER_HYPOTHESIS_K = 8
@@ -141,26 +140,32 @@ def _no_improvement(bb: Blackboard, iteration: int) -> bool:
 
 # ---------------------------------------------------------------------------
 # Deep evidence retrieval — per-hypothesis chunks from the persistent RAG
-# layer. No-op when the layer isn't mounted or is empty.
+# index. No-op when no index is found or it is empty.
 # ---------------------------------------------------------------------------
 
 def _open_rag_store(bb: Blackboard, client=None):
     """Open the RAG index for the seed dataset, or return None.
 
-    `VP_RAG_PATH` may point at one index folder or at the whole tree the RAG
-    step writes (`corpus/<doi>/v<version>/<model>/`); the reader finds the
-    right folder. Returns None, and logs why, when there is no usable index.
+    The index is looked for in this order: `VP_RAG_PATH` when it is set, the
+    `rag` folder Scout wrote in its output (this stage's INPUT_DIR), then the
+    layer path older deployments mounted. A path may be one index folder or the
+    whole tree (`corpus/<doi>/v<version>/<model>/`); the reader finds the right
+    folder. A `VP_RAG_PATH` that does not exist is an error, since it was asked
+    for. With no index anywhere, this logs why and returns None, and the loop
+    runs on titles and abstracts (VP_REQUIRE_DEEP_EVIDENCE=1 then stops it).
     `client` is handed to the reader for the Claude reranker (VP_RERANKER=claude).
     """
-    if not LAYER_RAG_PATH.exists():
-        if os.environ.get("VP_RAG_PATH"):
-            raise RuntimeError(f"VP_RAG_PATH={LAYER_RAG_PATH} does not exist")
-        bb.log("pipeline", "rag_skipped", f"{LAYER_RAG_PATH} not mounted; titles and abstracts only")
+    from pennsieve_ai_utils.tools.rag_store import resolve_index_path
+    rag_path, explicit = resolve_index_path()
+    if rag_path is None or not rag_path.exists():
+        if explicit:
+            raise RuntimeError(f"VP_RAG_PATH={rag_path} does not exist")
+        bb.log("pipeline", "rag_skipped", "no RAG index found; titles and abstracts only")
         return None
     # An index that exists but cannot be opened (wrong dataset, unsupported
     # model, corrupt file) is raised: the run was meant to use it.
     from pennsieve_ai_utils.tools.rag_store import RAGStore
-    store = RAGStore(LAYER_RAG_PATH, read_only=True, dataset_doi=next(
+    store = RAGStore(rag_path, read_only=True, dataset_doi=next(
             (d.doi for d in bb.dataset_summaries if d.id == bb.subsystem), ""),
             llm_client=client)
     stats = store.stats()
@@ -205,7 +210,7 @@ def _check_required_evidence(bb: Blackboard) -> None:
     """With VP_REQUIRE_DEEP_EVIDENCE=1, stop unless the index gave full-text passages."""
     if os.environ.get("VP_REQUIRE_DEEP_EVIDENCE", "0") == "1" and not bb.deep_evidence:
         raise RuntimeError("VP_REQUIRE_DEEP_EVIDENCE=1, but the RAG index gave no full-text "
-                           f"passages. Check {LAYER_RAG_PATH} and deep_read_stats.")
+                           "passages. Check VP_RAG_PATH, Scout's rag folder, and deep_read_stats.")
 
 
 def _populate_per_hypothesis_evidence(bb: Blackboard, iteration: int, store=None) -> None:
