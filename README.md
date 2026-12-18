@@ -168,3 +168,16 @@ _enrich_dois → CrossRef metadata for every cited DOI
    ▼
 $OUTPUT_DIR/blackboard.json + blackboard.iterN.json + notebook.jsonl + usage.jsonl
 ```
+
+## Explore it with an AI assistant
+
+Tools such as Claude Code, Codex, or Cursor can read this repository for you. Open the tool in
+the cloned folder and ask in plain words. For example:
+
+> Read `README.md` and `src/hypothesize/pipeline.py`. Then explain how a hypothesis is proposed,
+> criticized and revised, and when the loop stops.
+
+> Open `src/hypothesize/prompts/critic.md` and list what the critic scores and what makes it
+> reject a hypothesis.
+
+> Explain where the full-text passages attached to each hypothesis come from.
